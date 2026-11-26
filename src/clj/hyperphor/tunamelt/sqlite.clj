@@ -209,15 +209,15 @@
 
   (delete* [_ k]
     (locking ds
-     (jdbc/with-transaction [tx ds]
-      (jdbc/execute-one! tx (into ["DELETE FROM revisions WHERE realm=? AND type=? AND id=?"]
-                                  (key-params k)))
-      (jdbc/execute-one! tx (into ["DELETE FROM attrs WHERE realm=? AND type=? AND id=?"]
-                                  (key-params k)))
-      (unindex-text! tx k)
-      (pos? (:next.jdbc/update-count
-             (jdbc/execute-one! tx (into ["DELETE FROM objects WHERE realm=? AND type=? AND id=?"]
-                                         (key-params k))))))))
+      (jdbc/with-transaction [tx ds]
+        (jdbc/execute-one! tx (into ["DELETE FROM revisions WHERE realm=? AND type=? AND id=?"]
+                                    (key-params k)))
+        (jdbc/execute-one! tx (into ["DELETE FROM attrs WHERE realm=? AND type=? AND id=?"]
+                                    (key-params k)))
+        (unindex-text! tx k)
+        (pos? (:next.jdbc/update-count
+               (jdbc/execute-one! tx (into ["DELETE FROM objects WHERE realm=? AND type=? AND id=?"]
+                                           (key-params k))))))))
 
   (history* [this k]
     (when-let [current (get-row ds k)]
@@ -268,7 +268,7 @@
                               ["SELECT type, COUNT(*) AS n FROM objects GROUP BY type"])
                          rs-opts))))
 
-(defn reindex!
+(defn ^:no-doc reindex!
   "Rebuild the attrs and full-text indexes from stored objects."
   [conn]
   (doseq [t ["attrs" "fts" "fts_keys"]]

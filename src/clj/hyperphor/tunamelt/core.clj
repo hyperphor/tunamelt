@@ -1,5 +1,7 @@
 (ns hyperphor.tunamelt.core
-  "Public API: put/get/find/delete/history of JSON-able objects under hyperphor://realm/type/id URIs."
+  "Public API: put/get/find/delete/history of JSON-able objects under hyperphor://realm/type/id URIs.
+
+  ClojureScript (IndexedDB) API docs: [cljs/index.html](cljs/index.html)."
   (:refer-clojure :exclude [get find])
   (:require [environ.core :refer [env]]
             [hyperphor.tunamelt.store :as store]
@@ -13,18 +15,23 @@
                                  :realm (or (env :tunamelt-realm) "default")}))
 
 (defn configure!
-  "Set :store (a Store, or a SQLite path string) and/or :realm."
+  "Set :store (a Store, or a SQLite path string) and/or :realm. Returns nil."
+  {:arglists '([{:keys [store realm]}])}
   [{s :store r :realm}]
   (swap! config #(cond-> %
                    (string? s) (assoc :store (sqlite/open s))
                    (satisfies? store/Store s) (assoc :store s)
-                   r (assoc :realm r))))
+                   r (assoc :realm r)))
+  nil)
 
 (defn- the-store []
   (or (:store @config)
       (:store (swap! config #(update % :store (fn [s] (or s (sqlite/open (or (env :tunamelt-db) "tunamelt.db")))))))))
 
-(defn realm [] (:realm @config))
+(defn realm
+  "The configured default realm."
+  []
+  (:realm @config))
 
 (defn- ->key
   "URI string or bare type → {:realm :type :id}, generating an id for a bare type."
@@ -89,9 +96,7 @@
   [uri]
   (->> (get uri)
        (keep (fn [[k v]]
-               (when-let [us (seq (filter #(and (string? %) (uri/full-uri? %)
-                                                (try (uri/parse-uri %) (catch Exception _ nil)))
-                                          (if (sequential? v) v [v])))]
+               (when-let [us (seq (filter uri/ref? (if (sequential? v) v [v])))]
                  [k (vec us)])))
        (into {})))
 

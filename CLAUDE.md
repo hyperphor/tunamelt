@@ -9,7 +9,8 @@ Leiningen, matching sibling projects:
 ```bash
 lein test
 lein test :only hyperphor.tunamelt.core-test/find-test
-npx shadow-cljs compile test     # cljs (IndexedDB) tests under node; npm install first
+npm run test:cljs                # cljs (IndexedDB) tests under node; npm install first
+bin/build-docs.sh                # codox API docs → docs/ (JVM) and docs/cljs/; CI publishes them to Pages
 ```
 
 ## Layout
@@ -27,6 +28,8 @@ src/cljs/hyperphor/tunamelt/
   core.cljs   — the same API returning Promises
   idb.cljs    — IndexedDB backend; same JSON, derived `attrs` and token `fts` object stores
 test/clj, test/cljs — the cljs tests mirror the JVM ones
+usage.clj — runnable tour of the JVM API; keep it working when the API changes
+docs/ — generated codox output (gitignored); built and published by CI
 ```
 
 ## Ground rules

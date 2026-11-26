@@ -6,6 +6,8 @@
 
 (def scheme "hyperphor")
 
+(def ^:private uri-re #"hyperphor://([^/]+)/([^/]+)/(.+)")
+
 (defn full-uri?
   "True if s looks like a full object URI (vs. a bare type)."
   [s]
@@ -19,8 +21,17 @@
 (defn parse-uri
   "Parse a URI string into {:realm :type :id}; throws if malformed."
   [s]
-  (if-let [[_ realm type id] (re-matches #"hyperphor://([^/]+)/([^/]+)/(.+)" (str s))]
+  (if-let [[_ realm type id] (re-matches uri-re (str s))]
     {:realm realm :type type :id id}
     (throw (ex-info "Malformed tunamelt URI" {:uri s}))))
 
-(defn new-id [] (str (random-uuid)))
+(defn ref?
+  "True if x is a well-formed object URI string, i.e. a reference."
+  [x]
+  (and (string? x)
+       (some? (re-matches uri-re x))))
+
+(defn new-id
+  "A fresh random uuid string for a new object id."
+  []
+  (str (random-uuid)))

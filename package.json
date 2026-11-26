@@ -3,7 +3,7 @@
   "private": true,
   "description": "ClojureScript build and tests for tunamelt (the JVM side uses Leiningen).",
   "scripts": {
-    "test:cljs": "shadow-cljs compile test"
+    "test:cljs": "shadow-cljs compile test --config-merge '{:autorun false}' && node out/test.js"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.0.0",

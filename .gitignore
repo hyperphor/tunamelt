@@ -5,7 +5,6 @@ out/
 .lein-failures
 .claude
 .nrepl-port
-scrap/
 checkouts/
 
 *.db
@@ -13,3 +12,5 @@ checkouts/
 *.db-shm
 node_modules/
 .shadow-cljs/
+claude-code/
+docs/

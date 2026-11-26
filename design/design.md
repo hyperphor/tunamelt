@@ -20,7 +20,7 @@ holds data instead of functions.
 
 Has to support a whole Logseq graph.
 
-Has to enable find-by-propoerty
+Has to enable find-by-property
 
 
 ## Boundary with Alzabo
@@ -30,8 +30,9 @@ data model, aimed at Datomic. Tunamelt owns *incidental* objects that need to su
 a process restart but never earned a modeled schema: a prompt, a dialog, a log line, a
 Logseq block dump. The type tag on a Tunamelt object (`prompt`, `dialog`, `log`, …) is
 a nominal label for storage and retrieval, not a schema in Alzabo's sense — no
-required fields, no relations, no migration story. If an object's shape stabilizes
-enough that people want to query across its fields, that's the signal it has outgrown
+required fields, no declared relation types, no migration story. (References are just
+attribute values that are `hyperphor://` URIs; `refs`/`referrers` follow them.) If an
+object's shape stabilizes enough that people want to query across its fields, that's the signal it has outgrown
 Tunamelt and should move into an Alzabo-modeled store (Datomic, etc). Tunamelt doesn't
 grow field-level validation to compete with that — it stays the schemaless catch-all.
 
@@ -67,9 +68,12 @@ get-by-id.
 ```
 
 `find` is deliberately narrow: filter by type, realm, and time range always; by
-top-level attribute equality as a bonus (implemented as a JSON containment query
-where the backend supports it, a linear scan where it doesn't — document which, per
-backend, rather than pretending it's uniform). No query language. If you need more
+top-level attribute equality as a bonus (implemented via a derived attribute index:
+an `attrs` table in SQLite; in IndexedDB the first attribute narrows through an index
+and the rest are checked in memory — documented per backend in the README rather than
+pretending it's uniform). Full-text matching is a separate `search` call, not part of
+`find`. The README lists the full API (`history`, `put-many`, `types`, `refs`,
+`referrers`, `search`). No query language. If you need more
 than that, the object belongs in a real schema store, not Tunamelt — that's the same
 line as the Alzabo boundary, restated for querying instead of storage.
 
@@ -100,7 +104,7 @@ object is saved. Small, pluggable backend protocol instead:
   that actually needs shared/concurrent access beyond one process.
 
 One protocol (`put`/`get`/`find`/`delete` at the storage layer), swappable
-implementation. Depends only on Multitool, matching Way/Alzabo/Voracious.
+implementation. No Hyperphor dependencies.
 
 ## First consumers
 
@@ -119,7 +123,7 @@ implementation. Depends only on Multitool, matching Way/Alzabo/Voracious.
 
 | Component | Link | Description | Depends on | Problem it solves |
 |---|---|---|---|---|
-| **Tunamelt** | hyperphor/tunamelt | Minimal, schemaless persistence layer for hand-made objects (prompts, LLM dialogs, logs, Logseq blocks) — JSON values under `hyperphor://realm/type/id` URIs, pluggable storage backend. | Multitool | Every component needs to save/restore ad hoc objects; this is the one place that's always there, instead of a bespoke table or file format per consumer. |
+| **Tunamelt** | hyperphor/tunamelt | Minimal, schemaless persistence layer for hand-made objects (prompts, LLM dialogs, logs, Logseq blocks) — JSON values under `hyperphor://realm/type/id` URIs, pluggable storage backend. | — | Every component needs to save/restore ad hoc objects; this is the one place that's always there, instead of a bespoke table or file format per consumer. |
 
 `spec/the-stack.md`: replace "Some kind of persistence layer, this is vital" with
 `Tunamelt` under Mid level infrastructure.
@@ -143,8 +147,8 @@ https://github.com/hyperphor/tunamelt), the Hyperphor Stack's persistence layer.
 
 Trivial save/restore for hand-made objects as JSON under `hyperphor://realm/type/id`
 URIs. Not a schema authority, not a query language — a drawer for data, like
-Multitool is a drawer for functions. Depends only on Multitool; storage backend is
-pluggable (SQLite default, Dynamo/Postgres for shared-access consumers).
+Multitool is a drawer for functions. No Hyperphor dependencies; storage backend is
+pluggable (SQLite on the JVM, IndexedDB in ClojureScript).
 
 ## Your job
 
@@ -161,12 +165,12 @@ pluggable (SQLite default, Dynamo/Postgres for shared-access consumers).
 
 ## Stack context
 
-Mid-level infrastructure, depends on **Multitool**. Consumed by Ellum, NLFlame,
+Mid-level infrastructure, no Hyperphor dependencies. Consumed by Ellum, NLFlame,
 Exobrain, GardenParty/AMMDI, and (once built) Murmur/Swarm for execution traces.
 Full map in `spec/components.md` of the `hyperphor/stack` repo.
 ```
 
-## Open questions left for the author
+## Resolved questions
 
-- SQLite-vs-EDN-files as the zero-config default is a coin flip; SQLite gets you
-  `find`'s attribute filter via JSON1 for free, which tips it.
+- SQLite vs EDN files as the zero-config default: SQLite, with a derived `attrs`
+  table for `find`'s attribute filter and FTS5 for `search`.

@@ -252,7 +252,7 @@
 
 (defn- prefix-hit? [qtoks tok] (some #(str/starts-with? tok %) qtoks))
 
-(defn snippet
+(defn ^:no-doc snippet
   "Up to 16 words of `text` around the first hit, hits wrapped in «», elisions marked …."
   [text qtoks]
   (let [re (word-re)

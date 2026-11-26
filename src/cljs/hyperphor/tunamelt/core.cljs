@@ -10,7 +10,8 @@
 (defonce ^:private config (atom {:store nil :realm "default"}))
 
 (defn configure!
-  "Set :store (a Store, or an IndexedDB database name) and/or :realm."
+  "Set :store (a Store, or an IndexedDB database name) and/or :realm. Returns nil."
+  {:arglists '([{:keys [store realm]}])}
   [{s :store r :realm}]
   (swap! config #(cond-> %
                    (string? s)                   (assoc :store (idb/open s))
@@ -25,7 +26,10 @@
               (:store (swap! config update :store #(or % (idb/open "tunamelt")))))]
     (.then p f)))
 
-(defn realm [] (:realm @config))
+(defn realm
+  "The configured default realm."
+  []
+  (:realm @config))
 
 (defn- ->key [uri-or-type]
   (if (uri/full-uri? uri-or-type)
@@ -77,17 +81,13 @@
   ([{:keys [realm counts?]}]
    (with-store #(.then (store/types* % realm) (fn [m] (if counts? m (keys m)))))))
 
-(defn- uri-value? [x]
-  (and (string? x) (uri/full-uri? x)
-       (try (uri/parse-uri x) (catch :default _ nil))))
-
 (defn refs
   "Promise of the forward references of the object at uri: {attr [uri ...]}."
   [uri]
   (.then (get uri)
          (fn [obj]
            (into {} (keep (fn [[k v]]
-                            (when-let [us (seq (filter uri-value? (if (sequential? v) v [v])))]
+                            (when-let [us (seq (filter uri/ref? (if (sequential? v) v [v])))]
                               [k (vec us)])))
                  obj))))
 

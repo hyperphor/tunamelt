@@ -1,9 +1,12 @@
-(ns hyperphor.tunamelt.codec
+(ns ^:no-doc hyperphor.tunamelt.codec
   "JSON encoding shared by all backends. Keyword keys and values keep their namespace
   (\"block/uuid\"); on read, keys come back as keywords and values as strings."
   #?(:clj (:require [clojure.data.json :as json])))
 
-(defn kstr [k] (if (keyword? k) (subs (str k) 1) (str k)))
+(defn kstr
+  "Keyword as a string without the colon, keeping its namespace; other values via str."
+  [k]
+  (if (keyword? k) (subs (str k) 1) (str k)))
 
 (defn jsonable
   "obj with keys as strings and keywords/uuids (and, in cljs, insts) as strings."
@@ -15,11 +18,15 @@
         (coll? x)    (mapv jsonable x)
         :else        x))
 
-(defn ->json [obj]
+(defn ->json
+  "obj as a JSON string."
+  [obj]
   #?(:clj  (json/write-str (jsonable obj))
      :cljs (js/JSON.stringify (clj->js (jsonable obj)))))
 
-(defn <-json [s]
+(defn <-json
+  "Parse a JSON string, keywordizing keys."
+  [s]
   #?(:clj  (json/read-str s :key-fn keyword)
      :cljs (js->clj (js/JSON.parse s) :keywordize-keys true)))
 

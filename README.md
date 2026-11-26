@@ -71,7 +71,7 @@ throw. `:type`/`:realm` filters apply after the text match.
 | Backend | type/realm/time filters | `:attrs` filter | `search` |
 |---|---|---|---|
 | SQLite (JVM default) | indexed | indexed (`attrs` table) | FTS5 (`fts` table); type/realm filtered after match |
-| IndexedDB (cljs default) | indexed (`type`/`realm`/`updated` compound indexes) | first positive attr narrows via the `attrs` index; remaining filters checked in memory | word-prefix lookups on a multiEntry token index, intersected; rank = number of matching words; `:raw?` unsupported |
+| IndexedDB (cljs default) | indexed (`type`/`realm`/`updated` compound indexes) | first positive attr narrows via the `attrs` index; remaining filters checked in memory | word-prefix lookups on a multiEntry token index, intersected; rank = minus the number of matching word occurrences (lower is better, as with bm25); `:raw?` unsupported |
 
 The `hyperphor.tunamelt.store/Store` protocol is the extension point for other backends.
 
@@ -90,4 +90,10 @@ a Promise; objects are stored as the same JSON as on the JVM, so round-trip sema
 
 `types` scans every object. `search` supports the default word-prefix syntax only: words are
 split on non-alphanumerics, lowercased, and diacritic-folded, and every word must match.
-Tests run under node against `fake-indexeddb`: `npm install && npx shadow-cljs compile test`.
+Tests run under node against `fake-indexeddb`: `npm install && npm run test:cljs`.
+
+## Documentation
+
+- `usage.clj`: runnable tour of the JVM API (`lein run -m clojure.main usage.clj`).
+- API docs: https://hyperphor.github.io/tunamelt/ (JVM) and https://hyperphor.github.io/tunamelt/cljs/
+  (ClojureScript), published by CI on each push to `main`. Build locally with `bin/build-docs.sh`.
